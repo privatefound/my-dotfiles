@@ -87,7 +87,7 @@ StyledRect {
             Layout.fillWidth: true
             spacing: 6
             Repeater {
-                model: Network.ethProfiles
+                model: Network.profilesFor(slot.iface)
                 delegate: StyledButton {
                     required property var modelData
                     readonly property bool on: slot.active === modelData.name

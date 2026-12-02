@@ -114,6 +114,10 @@ Singleton {
     readonly property var otherEthernet: interfaces.filter(i => i.type === "ethernet" && i.physical && !i.state.startsWith("unmanaged") && !ethSlots.some(s => s.iface === i))
     // profili da offrire su ogni scheda: quelli non legati a una scheda precisa, DHCP per primo
     readonly property var ethProfiles: wiredProfiles.filter(p => !p.bound).sort((a, b) => (/dhcp/i.test(b.name) - /dhcp/i.test(a.name)) || a.name.localeCompare(b.name))
+    // ...più quelli legati proprio a questa scheda (per nome o MAC, es. creati con nm-connection-editor)
+    function profilesFor(iface) {
+        return wiredProfiles.filter(p => !p.bound || (iface && ((p.bindIf && p.bindIf === iface.device) || (p.bindMac && p.bindMac === iface.mac)))).sort((a, b) => (/dhcp/i.test(b.name) - /dhcp/i.test(a.name)) || a.name.localeCompare(b.name));
+    }
 
     function _isBehindHub(port) {
         return /^\d+-[\d.]*\.[\d.]+:/.test(port);
@@ -209,7 +213,7 @@ Singleton {
                     } else if (line.startsWith("PIF:")) {
                         // profilo ethernet legato a una scheda (per nome o MAC) oppure libero
                         const [uuid, ifname, mac] = line.slice(4).split("|");
-                        bound[uuid] = !!(ifname || mac);
+                        bound[uuid] = { ifname: ifname || "", mac: (mac || "").replace(/\\/g, "").toLowerCase() };
                     }
                     else if (line.startsWith("IP:")) {
                         const i = line.indexOf(":", 3);
@@ -232,8 +236,11 @@ Singleton {
                     i.mac = eth[i.device]?.mac ?? "";
                     i.port = eth[i.device]?.port ?? "";
                 }
-                for (const c of cons)
-                    c.bound = bound[c.uuid] === true;
+                for (const c of cons) {
+                    c.bound = !!(bound[c.uuid]?.ifname || bound[c.uuid]?.mac);
+                    c.bindIf = bound[c.uuid]?.ifname ?? "";
+                    c.bindMac = bound[c.uuid]?.mac ?? "";
+                }
                 root._learnCards(ifs.filter(i => i.type === "ethernet" && i.physical && i.mac));
                 root.defaultIface = def;
                 root.interfaces = ifs;
