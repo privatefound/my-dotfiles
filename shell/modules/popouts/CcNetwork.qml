@@ -11,12 +11,22 @@ ColumnLayout {
     spacing: 10
 
     Component.onCompleted: {
+        shownNetworks = Network.networks;
         Network.setScanning(Ui.networkTab === "wifi");
         Network.refreshNm();
     }
     Component.onDestruction: {
         Network.setScanning(false);
         Network.clearShare();   // la password condivisa non resta in memoria a pannello chiuso
+    }
+
+    // Lista congelata mentre si scrive una password: ogni scan ricrea i delegate
+    // e distruggerebbe il campo (focus e testo persi).
+    property var shownNetworks: []
+    Connections {
+        target: Network
+        function onNetworksChanged() { if (!Network.pendingNetwork) root.shownNetworks = Network.networks; }
+        function onPendingNetworkChanged() { if (!Network.pendingNetwork) root.shownNetworks = Network.networks; }
     }
 
     Connections {
@@ -164,7 +174,7 @@ ColumnLayout {
             spacing: 4
 
             Repeater {
-                model: Network.wifiEnabled ? Network.networks : []
+                model: Network.wifiEnabled ? root.shownNetworks : []
 
                 delegate: ColumnLayout {
                     id: netItem
