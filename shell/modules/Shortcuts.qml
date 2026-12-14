@@ -46,6 +46,7 @@ Scope {
         target: "shell"
         function launcher(): void { Ui.toggleModal("launcher", "apps"); }
         function clipboard(): void { Ui.toggleModal("launcher", "clipboard"); }
+        function ssh(): void { Ui.toggleModal("launcher", "ssh"); }
         function commands(): void { Ui.toggleModal("launcher", "commands"); }
         function session(): void { Ui.toggleModal("session"); }
         function wallpaper(): void { Ui.toggleModal("wallpaper"); }

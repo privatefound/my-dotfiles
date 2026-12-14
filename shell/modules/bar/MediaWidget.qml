@@ -21,8 +21,8 @@ BarButton {
     }
     onWheel: wheel => wheel.angleDelta.y > 0 ? Media.previous() : Media.next()
 
-    // Equalizzatore: barre aggiornate 6 volte al secondo (non a ogni fotogramma),
-    // ferme quando il lettore non è visibile o in pausa: consumo trascurabile.
+    // Equalizzatore: barre aggiornate 6 volte al secondo, solo sulla barra dello schermo
+    // attivo (ogni cambio ridisegna la barra intera); altrove restano ferme.
     Row {
         id: eq
         property var levels: [5, 9, 6]
@@ -43,7 +43,7 @@ BarButton {
         Timer {
             interval: 160
             repeat: true
-            running: Media.playing && Settings.animations && root.visible
+            running: Media.playing && Settings.animations && root.visible && Ui.focusedScreen === root.screenName
             onTriggered: eq.levels = [4 + Math.random() * 8, 4 + Math.random() * 8, 4 + Math.random() * 8]
         }
     }

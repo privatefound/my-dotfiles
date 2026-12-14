@@ -9,13 +9,14 @@ import qs.components
 import qs.services
 import qs.DankCommon.Common as DankCommon
 
-// Launcher stile spotlight con 3 modalità: App · Appunti · Comandi.
-// Prefissi nella ricerca app:  "=" calcolatrice · ">" esegui comando · "?" chiedi a Morpheus
+// Launcher stile spotlight con 4 modalità: App · SSH · Appunti · Comandi.
+// Prefissi nella ricerca app:  "=" calcolatrice · ">" esegui comando · "?" chiedi a Morpheus · "@" host SSH
 StyledRect {
     id: root
 
     readonly property var modes: [
         { id: "apps", label: "App", icon: Icons.apps },
+        { id: "ssh", label: "SSH", icon: Icons.server },
         { id: "clipboard", label: I18n.tr("Appunti"), icon: Icons.clipboard },
         { id: "commands", label: "Comandi", icon: Icons.cli }
     ]
@@ -24,6 +25,8 @@ StyledRect {
     readonly property bool calcMode: mode === "apps" && query.startsWith("=")
     readonly property bool runMode: mode === "apps" && query.startsWith(">")
     readonly property bool askMode: mode === "apps" && query.startsWith("?")
+    // host SSH: scheda "SSH" oppure "@" nella ricerca app (come sshs nel terminale)
+    readonly property bool sshMode: mode === "ssh" || (mode === "apps" && query.startsWith("@"))
     // Ricerca file: "/" = nome file (fd), "//" = full-text nei documenti (recoll)
     readonly property bool ftMode: mode === "apps" && query.startsWith("//")
     readonly property bool fileMode: mode === "apps" && query.startsWith("/") && !ftMode
@@ -162,6 +165,8 @@ StyledRect {
             const q = query.toLowerCase();
             return commands.filter(c => q === "" || c.name.toLowerCase().includes(q));
         }
+        if (sshMode)
+            return SshHosts.search(mode === "ssh" ? query : query.slice(1));
         if (calcMode || runMode || askMode)
             return [];
         if (fileMode || ftMode)
@@ -194,6 +199,11 @@ StyledRect {
         const it = items[index];
         if (!it)
             return;
+        if (it.isSsh) {
+            SshHosts.connect(it);
+            Ui.closeModal();
+            return;
+        }
         if ((fileMode || ftMode) && it.isFile) {
             Quickshell.execDetached(["xdg-open", it.path]);
             Ui.closeModal();
@@ -237,8 +247,8 @@ StyledRect {
             id: search
             Layout.fillWidth: true
             implicitHeight: 52
-            icon: root.mode === "clipboard" ? Icons.clipboard : root.mode === "commands" ? Icons.cli : Icons.magnify
-            placeholder: root.mode === "clipboard" ? I18n.tr("Cerca negli appunti…") : root.mode === "commands" ? I18n.tr("Cerca un comando…") : I18n.tr("Cerca app…   ( = calcola · > esegui · ? Morpheus · / file · // nei documenti )")
+            icon: root.mode === "clipboard" ? Icons.clipboard : root.mode === "commands" ? Icons.cli : root.mode === "ssh" ? Icons.server : Icons.magnify
+            placeholder: root.mode === "clipboard" ? I18n.tr("Cerca negli appunti…") : root.mode === "commands" ? I18n.tr("Cerca un comando…") : root.mode === "ssh" ? I18n.tr("Cerca un server SSH…") : I18n.tr("Cerca app…   ( = calcola · > esegui · ? Morpheus · @ ssh · / file · // nei documenti )")
             input.font.pixelSize: Theme.font.title
             onTextChanged: list.currentIndex = 0
             onAccepted: root.activate(list.currentIndex)
@@ -403,14 +413,14 @@ StyledRect {
                         visible: !(root.mode === "clipboard" && row.modelData.isImage)
                         IconImage {
                             anchors.fill: parent
-                            visible: root.mode === "apps" && !row.modelData.isFile
-                            source: (root.mode === "apps" && !row.modelData.isFile) ? Apps.iconFor(row.modelData) : ""
+                            visible: root.mode === "apps" && !row.modelData.isFile && !row.modelData.isSsh
+                            source: (root.mode === "apps" && !row.modelData.isFile && !row.modelData.isSsh) ? Apps.iconFor(row.modelData) : ""
                             asynchronous: true
                         }
                         Icon {
                             anchors.centerIn: parent
-                            visible: root.mode !== "apps" || !!row.modelData.isFile
-                            text: row.modelData.isFile ? (row.modelData.isDir ? Icons.folder : root.ftMode ? Icons.formatText : Icons.textBox) : root.mode === "commands" ? row.modelData.icon : Icons.textBox
+                            visible: root.mode !== "apps" || !!row.modelData.isFile || !!row.modelData.isSsh
+                            text: row.modelData.isSsh ? Icons.server : row.modelData.isFile ? (row.modelData.isDir ? Icons.folder : root.ftMode ? Icons.formatText : Icons.textBox) : root.mode === "commands" ? row.modelData.icon : Icons.textBox
                             size: 22
                             color: row.ListView.isCurrentItem ? Theme.primary : Theme.textDim
                         }
@@ -437,7 +447,7 @@ StyledRect {
                         spacing: 1
                         StyledText {
                             Layout.fillWidth: true
-                            text: row.modelData.isFile ? row.modelData.name : root.mode === "apps" ? row.modelData.name : root.mode === "commands" ? row.modelData.name : (row.modelData.isImage ? I18n.tr("Immagine") : row.modelData.text.replace(/\s+/g, " "))
+                            text: row.modelData.isSsh || row.modelData.isFile ? row.modelData.name : root.mode === "apps" ? row.modelData.name : root.mode === "commands" ? row.modelData.name : (row.modelData.isImage ? I18n.tr("Immagine") : row.modelData.text.replace(/\s+/g, " "))
                             font.weight: root.mode === "clipboard" ? Font.Normal : Font.DemiBold
                             font.family: root.mode === "clipboard" && !row.modelData.isImage ? Theme.font.mono : Theme.font.sans
                             font.pixelSize: root.mode === "clipboard" ? Theme.font.small : Theme.font.body
@@ -446,9 +456,9 @@ StyledRect {
                         StyledText {
                             Layout.fillWidth: true
                             visible: text !== ""
-                            text: row.modelData.isFile ? row.modelData.path.replace(Quickshell.env("HOME") || "", "~") : root.mode === "apps" ? (row.modelData.genericName || row.modelData.comment || "") : root.mode === "clipboard" && row.modelData.isImage ? row.modelData.text : ""
+                            text: row.modelData.isSsh ? SshHosts.detail(row.modelData) : row.modelData.isFile ? row.modelData.path.replace(Quickshell.env("HOME") || "", "~") : root.mode === "apps" ? (row.modelData.genericName || row.modelData.comment || "") : root.mode === "clipboard" && row.modelData.isImage ? row.modelData.text : ""
                             font.pixelSize: Theme.font.small
-                            font.family: row.modelData.isFile ? Theme.font.mono : Theme.font.sans
+                            font.family: row.modelData.isFile || row.modelData.isSsh ? Theme.font.mono : Theme.font.sans
                             elide: Text.ElideMiddle
                             color: Theme.textDim
                         }
@@ -492,7 +502,7 @@ StyledRect {
                 }
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter
-                    text: root.mode === "clipboard" ? (Clipboard.loading ? I18n.tr("Carico…") : I18n.tr("Appunti vuoti (serve cliphist)")) : I18n.tr("Nessun risultato")
+                    text: root.mode === "clipboard" ? (Clipboard.loading ? I18n.tr("Carico…") : I18n.tr("Appunti vuoti (serve cliphist)")) : root.sshMode && SshHosts.hosts.length === 0 ? I18n.tr("Nessun host in ~/.ssh/config") : I18n.tr("Nessun risultato")
                     color: Theme.textDim
                 }
             }

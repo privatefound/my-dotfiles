@@ -14,6 +14,9 @@ PanelWindow {
     readonly property string screenName: modelData.name
     readonly property bool active: Ui.popout !== "" && Ui.popoutScreen === screenName
     property string shown: ""
+    // l'animazione d'apertura parte dopo che il contenuto è stato creato:
+    // altrimenti i ms di creazione si mangiano i primi frame e l'apertura scatta
+    property bool revealed: false
 
     screen: modelData
     anchors {
@@ -52,7 +55,9 @@ PanelWindow {
         if (active) {
             hideTimer.stop();
             shown = Ui.popout;
+            Qt.callLater(() => win.revealed = win.active);
         } else {
+            revealed = false;
             hideTimer.restart();
         }
     }
@@ -96,11 +101,11 @@ PanelWindow {
         border.color: Theme.outline
         clip: true
 
-        opacity: win.active ? 1 : 0
-        scale: win.active ? 1 : 0.94
+        opacity: win.revealed ? 1 : 0
+        scale: win.revealed ? 1 : 0.94
         transformOrigin: Item.Top
         transform: Translate {
-            y: win.active ? 0 : -14
+            y: win.revealed ? 0 : -14
             Behavior on y {
                 Anim {}
             }
@@ -108,7 +113,7 @@ PanelWindow {
 
         Behavior on opacity {
             Anim {
-                duration: win.active ? Theme.anim.normal : Theme.anim.fast
+                duration: win.revealed ? Theme.anim.normal : Theme.anim.fast
             }
         }
         Behavior on scale {

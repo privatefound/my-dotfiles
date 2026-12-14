@@ -216,124 +216,133 @@ ColumnLayout {
                         }
                     }
 
-                    // Scheda di condivisione: QR da inquadrare con la fotocamera + password
-                    StyledRect {
-                        id: shareCard
-                        property bool reveal: false
-                        visible: netItem.sharing
-                        onVisibleChanged: if (!visible) reveal = false
+                    // Scheda di condivisione: QR + password, creata solo quando serve
+                    Loader {
+                        active: netItem.sharing
+                        visible: active
                         Layout.fillWidth: true
                         Layout.leftMargin: 4
                         Layout.rightMargin: 4
-                        implicitHeight: shareCol.implicitHeight + 24
-                        radius: Theme.radius.large
-                        color: Theme.surfaceContainerHigh
+                        sourceComponent: Component {
+                            StyledRect {
+                                id: shareCard
+                                property bool reveal: false
+                                implicitHeight: shareCol.implicitHeight + 24
+                                radius: Theme.radius.large
+                                color: Theme.surfaceContainerHigh
 
-                        ColumnLayout {
-                            id: shareCol
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.margins: 12
-                            spacing: 8
+                                ColumnLayout {
+                                    id: shareCol
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    anchors.margins: 12
+                                    spacing: 8
 
-                            StyledText {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: I18n.tr("Inquadra il QR code per connetterti a") + " " + netItem.modelData.name
-                                font.pixelSize: Theme.font.small
-                                color: Theme.textDim
-                            }
-                            // QR nero su bianco (il contrasto serve per la lettura)
-                            Rectangle {
-                                Layout.alignment: Qt.AlignHCenter
-                                implicitWidth: 196
-                                implicitHeight: 196
-                                radius: Theme.radius.normal
-                                color: "white"
-                                visible: Network.shareQr !== ""
-                                Image {
-                                    anchors.fill: parent
-                                    anchors.margins: 8
-                                    source: Network.shareQr ? "data:image/svg+xml;utf8," + encodeURIComponent(Network.shareQr) : ""
-                                    sourceSize: Qt.size(360, 360)
-                                    fillMode: Image.PreserveAspectFit
-                                    smooth: false
-                                }
-                            }
-                            StyledText {
-                                visible: Network.shareBusy
-                                Layout.alignment: Qt.AlignHCenter
-                                text: I18n.tr("Preparo il QR code…")
-                                color: Theme.textDim
-                            }
-                            StyledText {
-                                visible: Network.shareError !== ""
-                                Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignHCenter
-                                wrapMode: Text.Wrap
-                                text: Network.shareError
-                                color: Theme.error
-                                font.pixelSize: Theme.font.small
-                            }
-                            // password, nascosta finché non si preme l'occhio
-                            RowLayout {
-                                visible: Network.sharePassword !== ""
-                                Layout.fillWidth: true
-                                spacing: 8
-                                Icon {
-                                    text: Icons.key
-                                    size: 16
-                                    color: Theme.primary
-                                }
-                                StyledText {
-                                    Layout.fillWidth: true
-                                    text: shareCard.reveal ? Network.sharePassword : "•".repeat(Math.min(16, Network.sharePassword.length))
-                                    font.family: Theme.font.mono
-                                    font.pixelSize: Theme.font.body
-                                    elide: Text.ElideRight
-                                }
-                                IconButton {
-                                    size: 30
-                                    icon: shareCard.reveal ? Icons.eyeOff : Icons.eye
-                                    iconColor: Theme.textDim
-                                    onClicked: shareCard.reveal = !shareCard.reveal
-                                }
-                                IconButton {
-                                    size: 30
-                                    icon: Icons.close
-                                    iconColor: Theme.textDim
-                                    onClicked: Network.clearShare()
+                                    StyledText {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        text: I18n.tr("Inquadra il QR code per connetterti a") + " " + netItem.modelData.name
+                                        font.pixelSize: Theme.font.small
+                                        color: Theme.textDim
+                                    }
+                                    // QR nero su bianco (il contrasto serve per la lettura)
+                                    Rectangle {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        implicitWidth: 196
+                                        implicitHeight: 196
+                                        radius: Theme.radius.normal
+                                        color: "white"
+                                        visible: Network.shareQr !== ""
+                                        Image {
+                                            anchors.fill: parent
+                                            anchors.margins: 8
+                                            source: Network.shareQr ? "data:image/svg+xml;utf8," + encodeURIComponent(Network.shareQr) : ""
+                                            sourceSize: Qt.size(360, 360)
+                                            fillMode: Image.PreserveAspectFit
+                                            smooth: false
+                                        }
+                                    }
+                                    StyledText {
+                                        visible: Network.shareBusy
+                                        Layout.alignment: Qt.AlignHCenter
+                                        text: I18n.tr("Preparo il QR code…")
+                                        color: Theme.textDim
+                                    }
+                                    StyledText {
+                                        visible: Network.shareError !== ""
+                                        Layout.fillWidth: true
+                                        horizontalAlignment: Text.AlignHCenter
+                                        wrapMode: Text.Wrap
+                                        text: Network.shareError
+                                        color: Theme.error
+                                        font.pixelSize: Theme.font.small
+                                    }
+                                    // password, nascosta finché non si preme l'occhio
+                                    RowLayout {
+                                        visible: Network.sharePassword !== ""
+                                        Layout.fillWidth: true
+                                        spacing: 8
+                                        Icon {
+                                            text: Icons.key
+                                            size: 16
+                                            color: Theme.primary
+                                        }
+                                        StyledText {
+                                            Layout.fillWidth: true
+                                            text: shareCard.reveal ? Network.sharePassword : "•".repeat(Math.min(16, Network.sharePassword.length))
+                                            font.family: Theme.font.mono
+                                            font.pixelSize: Theme.font.body
+                                            elide: Text.ElideRight
+                                        }
+                                        IconButton {
+                                            size: 30
+                                            icon: shareCard.reveal ? Icons.eyeOff : Icons.eye
+                                            iconColor: Theme.textDim
+                                            onClicked: shareCard.reveal = !shareCard.reveal
+                                        }
+                                        IconButton {
+                                            size: 30
+                                            icon: Icons.close
+                                            iconColor: Theme.textDim
+                                            onClicked: Network.clearShare()
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
 
-                    // Password inline
-                    RowLayout {
-                        visible: netItem.asking
+                    // Password inline, creata solo quando serve
+                    Loader {
+                        active: netItem.asking
+                        visible: active
                         Layout.fillWidth: true
                         Layout.leftMargin: 8
                         Layout.rightMargin: 4
-                        spacing: 6
+                        sourceComponent: Component {
+                            RowLayout {
+                                spacing: 6
 
-                        TextField {
-                            id: pw
-                            Layout.fillWidth: true
-                            icon: Icons.key
-                            placeholder: I18n.tr("Password di ") + netItem.modelData.name
-                            password: true
-                            onAccepted: Network.connectWithPassword(netItem.modelData, text)
-                            onEscapePressed: Network.pendingNetwork = null
-                            onVisibleChanged: if (visible) focusInput()
-                        }
-                        IconButton {
-                            icon: Icons.check
-                            toggled: true
-                            onClicked: Network.connectWithPassword(netItem.modelData, pw.text)
-                        }
-                        IconButton {
-                            icon: Icons.close
-                            onClicked: Network.pendingNetwork = null
+                                TextField {
+                                    id: pw
+                                    Layout.fillWidth: true
+                                    icon: Icons.key
+                                    placeholder: I18n.tr("Password di ") + netItem.modelData.name
+                                    password: true
+                                    onAccepted: Network.connectWithPassword(netItem.modelData, text)
+                                    onEscapePressed: Network.pendingNetwork = null
+                                    Component.onCompleted: Qt.callLater(focusInput)
+                                }
+                                IconButton {
+                                    icon: Icons.check
+                                    toggled: true
+                                    onClicked: Network.connectWithPassword(netItem.modelData, pw.text)
+                                }
+                                IconButton {
+                                    icon: Icons.close
+                                    onClicked: Network.pendingNetwork = null
+                                }
+                            }
                         }
                     }
                 }
@@ -351,98 +360,112 @@ ColumnLayout {
     }
 
     // ═══════════════ Ethernet: expansion card 1/2, docking station, ognuna con i suoi profili ═══════════════
-    ScrollColumn {
-        visible: Ui.networkTab === "ethernet"
-        maxHeight: 470
-        spacing: 8
+    // creata solo quando la scheda è aperta
+    Loader {
+        active: Ui.networkTab === "ethernet"
+        visible: active
+        Layout.fillWidth: true
+        sourceComponent: Component {
+            ScrollColumn {
+                maxHeight: 470
+                spacing: 8
 
-        Repeater {
-            model: Network.ethSlots
-            delegate: EthSlot {
-                required property var modelData
-                label: modelData.label
-                icon: modelData.icon
-                iface: modelData.iface
+                Repeater {
+                    model: Network.ethSlots
+                    delegate: EthSlot {
+                        required property var modelData
+                        label: modelData.label
+                        icon: modelData.icon
+                        iface: modelData.iface
+                    }
+                }
+
+                // altre schede ethernet senza posto fisso (es. una terza scheda)
+                Repeater {
+                    model: Network.otherEthernet
+                    delegate: EthSlot {
+                        required property var modelData
+                        label: "Ethernet " + modelData.device
+                        iface: modelData
+                    }
+                }
+
+                StyledText {
+                    visible: Network.ethProfiles.length === 0
+                    Layout.fillWidth: true
+                    Layout.margins: 8
+                    wrapMode: Text.Wrap
+                    text: I18n.tr("Nessun profilo ethernet libero: crea un profilo in NetworkManager senza scheda associata e apparirà su tutte le schede.")
+                    color: Theme.textFaint
+                    font.pixelSize: Theme.font.small
+                }
+
+                StyledButton {
+                    Layout.alignment: Qt.AlignRight
+                    variant: "text"
+                    icon: Icons.cog
+                    text: I18n.tr("Modifica profili")
+                    onClicked: Network.openEditor()
+                }
             }
-        }
-
-        // altre schede ethernet senza posto fisso (es. una terza scheda)
-        Repeater {
-            model: Network.otherEthernet
-            delegate: EthSlot {
-                required property var modelData
-                label: "Ethernet " + modelData.device
-                iface: modelData
-            }
-        }
-
-        StyledText {
-            visible: Network.ethProfiles.length === 0
-            Layout.fillWidth: true
-            Layout.margins: 8
-            wrapMode: Text.Wrap
-            text: I18n.tr("Nessun profilo ethernet libero: crea un profilo in NetworkManager senza scheda associata e apparirà su tutte le schede.")
-            color: Theme.textFaint
-            font.pixelSize: Theme.font.small
-        }
-
-        StyledButton {
-            Layout.alignment: Qt.AlignRight
-            variant: "text"
-            icon: Icons.cog
-            text: I18n.tr("Modifica profili")
-            onClicked: Network.openEditor()
         }
     }
 
     // ═══════════════ VPN ═══════════════
-    ScrollColumn {
-        visible: Ui.networkTab === "vpn"
-        maxHeight: 470
-        spacing: 4
+    // creata solo quando la scheda è aperta
+    Loader {
+        active: Ui.networkTab === "vpn"
+        visible: active
+        Layout.fillWidth: true
+        sourceComponent: Component {
+            ScrollColumn {
+                maxHeight: 470
+                spacing: 4
 
-        Repeater {
-            model: Network.vpns
+                Repeater {
+                    model: Network.vpns
 
-            delegate: ListRow {
-                required property var modelData
-                icon: modelData.active ? Icons.shieldLock : Icons.vpn
-                title: modelData.name
-                subtitle: (modelData.type === "wireguard" ? "WireGuard" : "VPN") + (modelData.active ? I18n.tr("  ·  connessa") + (modelData.device && modelData.device !== "--" ? " (" + modelData.device + ")" : "") : I18n.tr("  ·  disconnessa"))
-                highlighted: modelData.active
-                onClicked: Network.toggleVpn(modelData)
+                    delegate: ListRow {
+                        required property var modelData
+                        icon: modelData.active ? Icons.shieldLock : Icons.vpn
+                        title: modelData.name
+                        subtitle: (modelData.type === "wireguard" ? "WireGuard" : "VPN") + (modelData.active ? I18n.tr("  ·  connessa") + (modelData.device && modelData.device !== "--" ? " (" + modelData.device + ")" : "") : I18n.tr("  ·  disconnessa"))
+                        highlighted: modelData.active
+                        onClicked: Network.toggleVpn(modelData)
 
-                Toggle {
-                    checked: modelData.active
-                    onToggled: Network.toggleVpn(modelData)
+                        Toggle {
+                            checked: modelData.active
+                            onToggled: Network.toggleVpn(modelData)
+                        }
+                    }
                 }
-            }
-        }
 
-        ColumnLayout {
-            visible: Network.vpns.length === 0
-            Layout.fillWidth: true
-            Layout.margins: 20
-            spacing: 10
-            Icon {
-                Layout.alignment: Qt.AlignHCenter
-                text: Icons.vpn
-                size: 36
-                color: Theme.primaryDim
-            }
-            StyledText {
-                Layout.alignment: Qt.AlignHCenter
-                text: I18n.tr("Nessuna VPN configurata")
-                color: Theme.textFaint
-            }
-            StyledButton {
-                Layout.alignment: Qt.AlignHCenter
-                variant: "tonal"
-                icon: Icons.plus
-                text: I18n.tr("Aggiungi VPN")
-                onClicked: {
-                    Ui.closePopout();
-                    Network.openEditor();
+                ColumnLayout {
+                    visible: Network.vpns.length === 0
+                    Layout.fillWidth: true
+                    Layout.margins: 20
+                    spacing: 10
+                    Icon {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: Icons.vpn
+                        size: 36
+                        color: Theme.primaryDim
+                    }
+                    StyledText {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: I18n.tr("Nessuna VPN configurata")
+                        color: Theme.textFaint
+                    }
+                    StyledButton {
+                        Layout.alignment: Qt.AlignHCenter
+                        variant: "tonal"
+                        icon: Icons.plus
+                        text: I18n.tr("Aggiungi VPN")
+                        onClicked: {
+                            Ui.closePopout();
+                            Network.openEditor();
+                        }
+                    }
                 }
             }
         }

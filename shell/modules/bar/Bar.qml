@@ -70,12 +70,21 @@ PanelWindow {
                     GradientStop { position: 0.5; color: Theme.primary }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
-                SequentialAnimation on x {
-                    running: beam.parent.visible
-                    loops: Animation.Infinite
-                    NumberAnimation { from: -160; to: bg.width; duration: 3800; easing.type: Easing.InOutQuad }
-                    PauseAnimation { duration: 20000 }
+                x: -160
+                XAnimator on x {
+                    id: sweep
+                    running: false
+                    from: -160; to: bg.width; duration: 1500; easing.type: Easing.InOutQuad
                 }
+            }
+            // Un passaggio rapido (1,5 s) al minuto; durante il passaggio la barra si ridisegna a ogni frame,
+            // per questo gira solo sullo schermo attivo.
+            Timer {
+                interval: 60000
+                repeat: true
+                triggeredOnStart: true
+                running: parent.visible && Ui.focusedScreen === bar.screenName
+                onTriggered: sweep.restart()
             }
         }
 
