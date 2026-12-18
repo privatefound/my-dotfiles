@@ -70,17 +70,6 @@ Singleton {
         d.setDate(d.getDate() + days);
         return Qt.formatDate(d, "yyyy-MM-dd");
     }
-    // accetta gg/mm, gg/mm/aa, gg/mm/aaaa; "" se non valida
-    function parseDate(s) {
-        const m = s.trim().match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?$/);
-        if (!m)
-            return "";
-        let y = m[3] ? +m[3] : Time.now.getFullYear();
-        if (y < 100)
-            y += 2000;
-        const d = new Date(y, +m[2] - 1, +m[1]);
-        return d.getMonth() === +m[2] - 1 ? Qt.formatDate(d, "yyyy-MM-dd") : "";
-    }
     function dueLabel(due) {
         if (!due)
             return "";

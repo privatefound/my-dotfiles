@@ -219,6 +219,8 @@ Singleton {
         "Nessun modello trovato (Ollama / llama.cpp spenti?)": "No models found (Ollama / llama.cpp not running?)",
         "Nessun profilo ethernet": "No ethernet profiles",
         "Nessun risultato": "No results",
+        "Scegli data": "Pick a date",
+        "Rimuovi scadenza": "Remove due date",
         "Nessuna VPN configurata": "No VPN configured",
         "Nessuna route": "No route",
         "Nessuna scheda trovata": "No interfaces found",

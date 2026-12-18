@@ -24,7 +24,7 @@ Item {
         loading = true;
         titleIn.text = t?.title ?? "";
         descIn.text = t?.desc ?? "";
-        dateIn.text = "";
+        calPop.visible = false;
         loading = false;
     }
     onSelChanged: load()
@@ -254,40 +254,30 @@ Item {
                             }
                         }
                     }
-                    // data libera: gg/mm[/aaaa] + Invio
+                    // data: apre il calendario
                     StyledRect {
+                        id: datePill
                         Layout.fillWidth: true
                         implicitHeight: 20
                         radius: 10
-                        color: "transparent"
+                        color: calPop.visible ? Theme.primaryFill : "transparent"
                         border.width: 1
-                        border.color: dateIn.activeFocus ? Theme.primary : Theme.outlineVariant
-                        TextInput {
-                            id: dateIn
-                            anchors.fill: parent
-                            anchors.leftMargin: 8
-                            anchors.rightMargin: 8
-                            verticalAlignment: TextInput.AlignVCenter
-                            color: Theme.text
-                            font.pixelSize: Theme.font.tiny
-                            clip: true
-                            onAccepted: {
-                                const d = Tasks.parseDate(text);
-                                if (d || !text.trim()) {
-                                    Tasks.update(root.sel, { due: d });
-                                    text = "";
-                                    focus = false;
-                                }
-                            }
-                        }
+                        border.color: calPop.visible ? Theme.primary : Theme.outlineVariant
                         StyledText {
                             anchors.fill: parent
                             anchors.leftMargin: 8
                             verticalAlignment: Text.AlignVCenter
-                            visible: !dateIn.text && !dateIn.activeFocus
-                            text: root.task?.due ? Tasks.dueLabel(root.task.due) : "gg/mm"
+                            text: root.task?.due ? Tasks.dueLabel(root.task.due) : I18n.tr("Scegli data")
                             font.pixelSize: Theme.font.tiny
                             color: root.task && Tasks.isOverdue(root.task) ? Theme.error : root.task?.due ? Theme.text : Theme.textFaint
+                        }
+                        StateLayer {
+                            onClicked: {
+                                const p = datePill.mapToItem(root, 0, datePill.height + 4);
+                                calPop.x = Math.max(4, Math.min(root.width - calPop.width - 4, p.x));
+                                calPop.y = Math.min(root.height - calPop.height - 4, p.y);
+                                calPop.visible = !calPop.visible;
+                            }
                         }
                     }
                 }
@@ -371,6 +361,53 @@ Item {
                                 onClicked: mouse => mouse.button === Qt.RightButton ? Tasks.removeImage(root.sel, thumb.modelData) : Quickshell.execDetached(["xdg-open", thumb.path])
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── calendario della scadenza (sopra al resto, si chiude cliccando fuori) ──
+    MouseArea {
+        anchors.fill: parent
+        visible: calPop.visible
+        z: 9
+        onClicked: calPop.visible = false
+    }
+    StyledRect {
+        id: calPop
+        visible: false
+        z: 10
+        width: calCol.implicitWidth + 16
+        height: calCol.implicitHeight + 16
+        radius: Theme.radius.normal
+        color: Theme.surfaceContainerHigh
+        border.width: 1
+        border.color: Theme.outline
+
+        ColumnLayout {
+            id: calCol
+            anchors.centerIn: parent
+            spacing: 4
+            MiniCalendar {
+                selected: root.task?.due ?? ""
+                onPicked: iso => {
+                    Tasks.update(root.sel, { due: iso });
+                    calPop.visible = false;
+                }
+            }
+            StyledText {
+                visible: !!root.task?.due
+                Layout.alignment: Qt.AlignHCenter
+                text: I18n.tr("Rimuovi scadenza")
+                font.pixelSize: Theme.font.tiny
+                color: Theme.textDim
+                StateLayer {
+                    anchors.fill: parent
+                    anchors.margins: -4
+                    onClicked: {
+                        Tasks.update(root.sel, { due: "" });
+                        calPop.visible = false;
                     }
                 }
             }
