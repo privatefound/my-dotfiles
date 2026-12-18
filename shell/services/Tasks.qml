@@ -6,7 +6,7 @@ import Quickshell.Io
 import qs.config
 
 // Impegni (pulsante accanto a caffeine). Stato in state/tasks.json, screenshot in state/tasks/.
-// prio: 0 alta  · 1 media · 2 bassa · due: "YYYY-MM-DD" o ""
+// prio: 0 alta  · 1 media · 2 bassa · due: "YYYY-MM-DD" o "" · doing: in corso (assente nei vecchi task)
 Singleton {
     id: root
 
@@ -17,8 +17,8 @@ Singleton {
         { label: "Bassa", color: "#5ab0ff" }
     ]
 
-    // da fare prima, poi priorità, scadenza (senza scadenza in fondo), creazione
-    readonly property var sorted: store.items.slice().sort((a, b) => (a.done - b.done) || (a.prio - b.prio) || ((a.due || "9999") < (b.due || "9999") ? -1 : (a.due || "9999") > (b.due || "9999") ? 1 : 0) || (a.created - b.created))
+    // da fare prima (quelli in corso in cima), poi priorità, scadenza (senza scadenza in fondo), creazione
+    readonly property var sorted: store.items.slice().sort((a, b) => (a.done - b.done) || (!!b.doing - !!a.doing) || (a.prio - b.prio) || ((a.due || "9999") < (b.due || "9999") ? -1 : (a.due || "9999") > (b.due || "9999") ? 1 : 0) || (a.created - b.created))
     readonly property int pending: store.items.filter(t => !t.done).length
     readonly property bool overdue: store.items.some(t => !t.done && isOverdue(t))
 
@@ -46,7 +46,7 @@ Singleton {
     function toggle(id) {
         const t = get(id);
         if (t)
-            update(id, { done: !t.done });
+            update(id, { done: !t.done, doing: false });
     }
     function remove(id) {
         const t = get(id);

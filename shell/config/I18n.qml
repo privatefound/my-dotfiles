@@ -220,6 +220,7 @@ Singleton {
         "Nessun profilo ethernet": "No ethernet profiles",
         "Nessun risultato": "No results",
         "Scegli data": "Pick a date",
+        "In corso": "In progress",
         "Rimuovi scadenza": "Remove due date",
         "Nessuna VPN configurata": "No VPN configured",
         "Nessuna route": "No route",

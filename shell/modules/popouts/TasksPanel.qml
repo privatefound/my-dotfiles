@@ -117,12 +117,19 @@ Item {
                                 iconColor: row.modelData.done ? Theme.primary : Theme.textDim
                                 onClicked: Tasks.toggle(row.modelData.id)
                             }
+                            Icon {
+                                visible: !!row.modelData.doing && !row.modelData.done
+                                text: Icons.progressClock
+                                size: 13
+                                color: Theme.primary
+                            }
                             StyledText {
                                 Layout.fillWidth: true
                                 text: row.modelData.title
                                 elide: Text.ElideRight
                                 font.pixelSize: Theme.font.small
                                 font.strikeout: row.modelData.done
+                                color: row.modelData.doing && !row.modelData.done ? Theme.primary : Theme.text
                             }
                             StyledText {
                                 visible: !!row.modelData.due && !row.modelData.done
@@ -191,8 +198,9 @@ Item {
                     }
                 }
 
-                // priorità
+                // priorità + stato
                 RowLayout {
+                    Layout.fillWidth: true
                     spacing: 4
                     Repeater {
                         model: Tasks.priorities
@@ -218,6 +226,38 @@ Item {
                                 tint: chip.modelData.color
                                 onClicked: Tasks.update(root.sel, { prio: chip.index })
                             }
+                        }
+                    }
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                    // stato "in corso" (spuntare il task come fatto lo toglie)
+                    StyledRect {
+                        id: doingChip
+                        readonly property bool on: !!root.task?.doing && !root.task?.done
+                        implicitHeight: 20
+                        implicitWidth: doingRow.implicitWidth + 14
+                        radius: 10
+                        color: on ? Theme.primaryFill : "transparent"
+                        border.width: 1
+                        border.color: on ? Theme.primary : Theme.outlineVariant
+                        RowLayout {
+                            id: doingRow
+                            anchors.centerIn: parent
+                            spacing: 3
+                            Icon {
+                                text: Icons.progressClock
+                                size: 11
+                                color: doingChip.on ? Theme.primary : Theme.textDim
+                            }
+                            StyledText {
+                                text: I18n.tr("In corso")
+                                font.pixelSize: Theme.font.tiny
+                                color: doingChip.on ? Theme.primary : Theme.textDim
+                            }
+                        }
+                        StateLayer {
+                            onClicked: Tasks.update(root.sel, { doing: !doingChip.on, done: false })
                         }
                     }
                 }

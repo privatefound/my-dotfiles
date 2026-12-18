@@ -170,6 +170,7 @@ Singleton {
     readonly property string sort: String.fromCodePoint(0xf04ba)
     readonly property string terminal: String.fromCodePoint(0xf07b7)
     readonly property string server: String.fromCodePoint(0xf048b)
+    readonly property string progressClock: String.fromCodePoint(0xf0996)
     readonly property string code: String.fromCodePoint(0xf0174)
     readonly property string update: String.fromCodePoint(0xf06b0)
     readonly property string trayArrow: String.fromCodePoint(0xf0120)
